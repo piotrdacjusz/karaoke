@@ -1,0 +1,97 @@
+<!doctype html><html lang="pl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#000">
+<title>Karaoke do auta</title><style>
+:root{--f:30px}
+*{box-sizing:border-box}
+html,body{margin:0;background:#000;color:#fff;-webkit-text-size-adjust:100%}
+body{font:700 var(--f)/1.25 -apple-system,system-ui,sans-serif}
+nav{position:fixed;left:0;right:0;top:0;z-index:9;display:flex;gap:6px;padding:8px;padding-top:max(8px,env(safe-area-inset-top));background:#000}
+nav button{flex:1;font:700 22px system-ui;color:#fff;background:#222;border:0;border-radius:10px;padding:10px 0}
+nav button.on{background:#0a84ff}
+nav button.a{flex:.8;background:#333}
+main{padding:70px 14px 0}
+h2{font-size:calc(var(--f)*.75);color:#7fd1ff;margin:10px 0 14px}
+.l{margin:0 0 .45em;color:#6b6b6b;transition:color .2s,transform .2s;transform-origin:left center}
+.l.p{color:#3a3a3a}
+.l.on{color:#fff;transform:scale(1.06)}
+.c{color:#8a7a2a}.l.on .c,.l.on.cc{color:#ffd23f}.l.cc{color:#8a7a2a}
+.pad{height:55vh}
+#bar{position:fixed;left:0;right:0;bottom:0;z-index:9;background:#111;padding:10px 12px;padding-bottom:max(12px,env(safe-area-inset-bottom));display:flex;gap:10px;align-items:center}
+#bar button{font:700 24px system-ui;color:#fff;background:#2a2a2a;border:0;border-radius:12px;height:58px;min-width:64px}
+#pp{flex:0 0 84px;background:#0a84ff!important;font-size:30px!important}
+#prog{flex:1;height:58px;position:relative;background:#222;border-radius:12px;overflow:hidden}
+#fill{position:absolute;left:0;top:0;bottom:0;background:#0a84ff55;width:0}
+#tm{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:600 18px system-ui;color:#ccc}
+.bez #bar{display:none}
+/* tekst Szlagiera (statyczny, bez podkładu) */
+.z{margin:0 0 .8em}.z .l{color:#fff}.z .c{color:#ffd23f}
+</style></head><body>
+<nav id="nav"></nav>
+<main id="m"></main>
+<div id="bar"><button id="back">−10</button><button id="pp">▶</button><button id="fwd">+10</button><div id="prog"><div id="fill"></div><div id="tm">0:00</div></div></div>
+<audio id="au" preload="auto" playsinline></audio>
+<script>
+const LEAD=0.35; // linijka zapala się chwilę przed wejściem wokalu
+const D=/*DANE*/null;
+const PAPIER=/*PAPIER*/"";
+const S=[
+ {k:'cz',t:'Kolor czerwony',a:'audio/czerwony.mp3'},
+ {k:'ka',t:'Żółta kaczka',a:'audio/kaczka.mp3'},
+ {k:'po',t:'Pan Pomarańcz',a:'audio/pomarancz.mp3'},
+ {k:'pa',t:'Papier w dole',a:null}
+];
+const au=document.getElementById('au'),m=document.getElementById('m'),nav=document.getElementById('nav'),pp=document.getElementById('pp');
+let cur=-1,lines=[],els=[],act=-1,userScroll=0;
+let fs=+localStorage.f||30;const r=document.documentElement;r.style.setProperty('--f',fs+'px');
+function f(d){fs=Math.max(18,Math.min(48,fs+d));localStorage.f=fs;r.style.setProperty('--f',fs+'px')}
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+S.forEach((s,i)=>{const b=document.createElement('button');b.textContent=i+1;b.onclick=()=>load(i,true);nav.appendChild(b)});
+[['A−',-2],['A+',2]].forEach(([t,d])=>{const b=document.createElement('button');b.className='a';b.textContent=t;b.onclick=()=>f(d);nav.appendChild(b)});
+function load(i,play){
+ if(i<0||i>=S.length)return; cur=i; localStorage.s=i; act=-1;
+ [...nav.children].forEach((b,j)=>b.classList.toggle('on',j===i));
+ const s=S[i]; window.scrollTo(0,0);
+ if(!s.a){au.pause();au.removeAttribute('src');document.body.classList.add('bez');m.innerHTML=PAPIER;lines=[];els=[];return}
+ document.body.classList.remove('bez');
+ lines=D[s.k];
+ m.innerHTML='<h2>'+(i+1)+'. '+s.t+'</h2>'+lines.map(([t,x],j)=>{
+   const whole=/^\(.*\)$/.test(x.trim());
+   const h=esc(x).replace(/\(([^)]*)\)/g,'<span class="c">($1)</span>');
+   return '<div class="l'+(whole?' cc':'')+'" data-j="'+j+'">'+h+'</div>'}).join('')+'<div class="pad"></div>';
+ els=[...m.querySelectorAll('.l')];
+ els.forEach(e=>e.onclick=()=>{au.currentTime=Math.max(0,lines[+e.dataset.j][0]-1.5);au.play()});
+ au.src=s.a; au.load();
+ if('mediaSession' in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:s.t,artist:'Karaoke do auta'});
+ if(play)au.play();
+}
+function tick(){
+ const t=au.currentTime, d=au.duration||0;
+ document.getElementById('fill').style.width=(d?t/d*100:0)+'%';
+ document.getElementById('tm').textContent=fmt(t)+' / '+fmt(d);
+ let j=-1; for(let k=0;k<lines.length;k++){ if(lines[k][0]-LEAD<=t) j=k; else break; }
+ if(j!==act){ act=j;
+  els.forEach((e,k)=>{e.classList.toggle('on',k===j);e.classList.toggle('p',k<j)});
+  if(j>=0 && Date.now()-userScroll>4000){ const e=els[j]; const y=e.getBoundingClientRect().top+window.scrollY-window.innerHeight*0.3; window.scrollTo({top:y,behavior:'smooth'}) }
+ }
+}
+au.addEventListener('timeupdate',tick); au.addEventListener('seeked',()=>{act=-2;tick()});
+setInterval(()=>{if(!au.paused)tick()},120);
+au.addEventListener('play',()=>{pp.textContent='❚❚';k()}); au.addEventListener('pause',()=>pp.textContent='▶');
+au.addEventListener('ended',()=>{ if(cur<2) load(cur+1,true) });
+pp.onclick=()=>au.paused?au.play():au.pause();
+document.getElementById('back').onclick=()=>au.currentTime=Math.max(0,au.currentTime-10);
+document.getElementById('fwd').onclick=()=>au.currentTime=Math.min(au.duration||0,au.currentTime+10);
+document.getElementById('prog').onclick=e=>{const b=e.currentTarget.getBoundingClientRect();if(au.duration)au.currentTime=(e.clientX-b.left)/b.width*au.duration};
+['touchmove','wheel'].forEach(ev=>window.addEventListener(ev,()=>userScroll=Date.now(),{passive:true}));
+if('mediaSession' in navigator){const ms=navigator.mediaSession;
+ ms.setActionHandler('play',()=>au.play());ms.setActionHandler('pause',()=>au.pause());
+ ms.setActionHandler('seekbackward',()=>au.currentTime=Math.max(0,au.currentTime-10));
+ ms.setActionHandler('seekforward',()=>au.currentTime+=10);
+ ms.setActionHandler('previoustrack',()=>au.currentTime>5?au.currentTime=0:load(Math.max(0,cur-1),true));
+ ms.setActionHandler('nexttrack',()=>load(Math.min(2,cur+1),true));}
+let w;async function k(){try{w=await navigator.wakeLock.request('screen')}catch(e){}}
+document.addEventListener('visibilitychange',()=>document.visibilityState==='visible'&&!au.paused&&k());
+load(+localStorage.s||0,false);
+</script></body></html>
