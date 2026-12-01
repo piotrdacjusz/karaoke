@@ -16,6 +16,8 @@ h2{font-size:calc(var(--f)*.75);color:#7fd1ff;margin:10px 0 14px}
 .l.p{color:#3a3a3a}
 .l.on{color:#fff;transform:scale(1.06)}
 .c{color:#8a7a2a}.l.on .c,.l.on.cc{color:#ffd23f}.l.cc{color:#8a7a2a}
+.l.ob{color:#8a5a2a}.l.on.ob{color:#ff9f43}
+.lg{font:600 15px system-ui;color:#888;margin:-6px 0 14px}.lg .c{color:#ffd23f}.lg .o{color:#ff9f43}
 .pad{height:55vh}
 #bar{position:fixed;left:0;right:0;bottom:0;z-index:9;background:#111;padding:10px 12px;padding-bottom:max(12px,env(safe-area-inset-bottom));display:flex;gap:10px;align-items:center}
 #bar button{font:700 24px system-ui;color:#fff;background:#2a2a2a;border:0;border-radius:12px;height:58px;min-width:64px}
@@ -56,10 +58,11 @@ function load(i,play){
  if(!s.a){au.pause();au.removeAttribute('src');document.body.classList.add('bez');m.innerHTML=PAPIER;lines=[];els=[];return}
  document.body.classList.remove('bez');
  lines=D[s.k];
- m.innerHTML='<h2>'+(i+1)+'. '+s.t+'</h2>'+lines.map(([t,x],j)=>{
+ m.innerHTML='<h2>'+(i+1)+'. '+s.t+'</h2><div class="lg">biały — Ty · <b class="c">żółty — dzieci</b> · <b class="o">pomarańczowy — razem</b></div>'+lines.map(([t,x],j)=>{
+   const ob=/^\/.*\/$/.test(x.trim()); if(ob)x=x.trim().slice(1,-1);
    const whole=/^\(.*\)$/.test(x.trim());
    const h=esc(x).replace(/\(([^)]*)\)/g,'<span class="c">($1)</span>');
-   return '<div class="l'+(whole?' cc':'')+'" data-j="'+j+'">'+h+'</div>'}).join('')+'<div class="pad"></div>';
+   return '<div class="l'+(whole?' cc':'')+(ob?' ob':'')+'" data-j="'+j+'">'+h+'</div>'}).join('')+'<div class="pad"></div>';
  els=[...m.querySelectorAll('.l')];
  els.forEach(e=>e.onclick=()=>{au.currentTime=Math.max(0,lines[+e.dataset.j][0]-1.5);au.play()});
  au.src=s.a; au.load();
